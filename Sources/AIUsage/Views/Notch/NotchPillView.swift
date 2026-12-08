@@ -12,11 +12,25 @@ struct NotchPillView: View {
         !isPreview && settings.pillShowMode == .compact && !appState.isHoveringPill && !appState.isHoveringPopover && !appState.isPopoverPinned
     }
 
+    private var targetHorizontalHeight: CGFloat {
+        if isCompactCollapsed { return 12 }
+        if isPreview { return settings.pillSize.pillHeight(forMenuBarHeight: 26) }
+        return settings.pillSize.pillHeight(forMenuBarHeight: appState.menuBarHeight)
+    }
+
+    private var effectiveGaugeDiameter: CGFloat {
+        if settings.edge.isHorizontal {
+            return min(settings.pillSize.gaugeDiameter, max(16, targetHorizontalHeight - 4))
+        }
+        return settings.pillSize.gaugeDiameter
+    }
+
     var body: some View {
+        let hHeight = targetHorizontalHeight
         let shape = NotchPillShape(
             edge: settings.edge,
-            earRadius: isCompactCollapsed ? 6 : 10,
-            cornerRadius: isCompactCollapsed ? 8 : 13
+            earRadius: isCompactCollapsed ? 5 : min(8, hHeight * 0.32),
+            cornerRadius: isCompactCollapsed ? 7 : min(10, hHeight * 0.40)
         )
 
         Group {
@@ -26,16 +40,17 @@ struct NotchPillView: View {
                 verticalContent
             }
         }
-        .padding(.horizontal, settings.edge.isHorizontal ? (isCompactCollapsed ? 16 : 20) : 8)
-        .padding(.vertical, settings.edge.isHorizontal ? (isCompactCollapsed ? 3 : 5) : 16)
+        .padding(.horizontal, settings.edge.isHorizontal ? (isCompactCollapsed ? 14 : 15) : 7)
+        .padding(.vertical, settings.edge.isHorizontal ? (isCompactCollapsed ? 2 : 1) : 14)
         .frame(
-            minWidth: settings.edge.isHorizontal ? nil : (isCompactCollapsed ? 14 : settings.pillSize.pillHeight + 16),
-            minHeight: settings.edge.isHorizontal ? (isCompactCollapsed ? 14 : settings.pillSize.pillHeight) : nil
+            minWidth: settings.edge.isHorizontal ? nil : (isCompactCollapsed ? 14 : settings.pillSize.gaugeDiameter + 18),
+            minHeight: settings.edge.isHorizontal ? hHeight : nil,
+            maxHeight: settings.edge.isHorizontal ? hHeight : nil
         )
         .background(
             shape
                 .fill(Color.black)
-                .shadow(color: .black.opacity(0.45), radius: 8, x: 0, y: 2)
+                .shadow(color: .black.opacity(0.38), radius: 5, x: 0, y: 1)
         )
         .overlay(
             shape
@@ -135,17 +150,17 @@ struct NotchPillView: View {
         let pct = account.usage.displayPercent(for: account.dialShows)
         let showSubLabel = (providerCounts[account.provider] ?? 0) > 1 && !account.label.isEmpty
 
-        HStack(spacing: 6) {
+        HStack(spacing: 4.5) {
             MiniPillGauge(
                 provider: account.provider,
                 percent: pct,
                 weeklyPercent: secondaryRingPercent(for: account),
                 weeklyRingStyle: settings.weeklyRingStyle,
                 accent: settings.accent.color,
-                diameter: settings.pillSize.gaugeDiameter
+                diameter: effectiveGaugeDiameter
             )
 
-            VStack(alignment: .leading, spacing: -1) {
+            HStack(alignment: .firstTextBaseline, spacing: 3) {
                 Text(pillValueText(for: account))
                     .font(.system(size: settings.pillSize.fontSize, weight: .bold, design: .rounded))
                     .foregroundStyle(valueColor(for: account))
@@ -154,8 +169,8 @@ struct NotchPillView: View {
 
                 if showSubLabel {
                     Text(account.label)
-                        .font(.system(size: 8.5, weight: .medium))
-                        .foregroundStyle(Color.white.opacity(0.55))
+                        .font(.system(size: 9.5, weight: .medium))
+                        .foregroundStyle(Color.white.opacity(0.50))
                         .lineLimit(1)
                         .fixedSize()
                 }
@@ -196,9 +211,9 @@ struct NotchPillView: View {
 
     private var itemSpacing: CGFloat {
         switch settings.pillSize {
-        case .small: return 10
-        case .medium: return 13
-        case .large: return 16
+        case .small: return 8
+        case .medium: return 10
+        case .large: return 13
         }
     }
 
@@ -208,15 +223,15 @@ struct NotchPillView: View {
     private func moveHandleView(horizontal: Bool) -> some View {
         Group {
             if horizontal {
-                VStack(spacing: 2.5) {
+                VStack(spacing: 2) {
                     ForEach(0..<3, id: \.self) { _ in
-                        HStack(spacing: 2.5) {
-                            Circle().fill(Color.white.opacity(0.32)).frame(width: 2.5, height: 2.5)
-                            Circle().fill(Color.white.opacity(0.32)).frame(width: 2.5, height: 2.5)
+                        HStack(spacing: 2) {
+                            Circle().fill(Color.white.opacity(0.32)).frame(width: 2, height: 2)
+                            Circle().fill(Color.white.opacity(0.32)).frame(width: 2, height: 2)
                         }
                     }
                 }
-                .padding(.trailing, 2)
+                .padding(.trailing, 1)
             } else {
                 HStack(spacing: 2.5) {
                     ForEach(0..<3, id: \.self) { _ in

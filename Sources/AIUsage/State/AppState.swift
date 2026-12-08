@@ -41,6 +41,7 @@ final class AppState: ObservableObject {
     @Published var popoverShowsHistory: Bool = false
     @Published var selectedHistoryAccountId: UUID? = nil
     @Published var maxPopoverHeight: CGFloat = 880
+    @Published var menuBarHeight: CGFloat = 25
 
     // Callbacks wired by WindowManager
     var onSettingsChanged: ((AppSettings, AppSettings) -> Void)?

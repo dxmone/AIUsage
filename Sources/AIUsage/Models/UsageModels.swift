@@ -399,26 +399,31 @@ enum PillSize: String, CaseIterable, Codable, Identifiable, Sendable {
 
     var gaugeDiameter: CGFloat {
         switch self {
-        case .small: return 22
-        case .medium: return 27
-        case .large: return 32
+        case .small: return 17
+        case .medium: return 20
+        case .large: return 24
         }
     }
 
     var fontSize: CGFloat {
         switch self {
-        case .small: return 11.5
-        case .medium: return 13.5
-        case .large: return 15.5
+        case .small: return 11
+        case .medium: return 12
+        case .large: return 13.5
+        }
+    }
+
+    func pillHeight(forMenuBarHeight menuBarHeight: CGFloat) -> CGFloat {
+        let bar = max(24, menuBarHeight)
+        switch self {
+        case .small: return max(22, bar - 2)
+        case .medium: return bar
+        case .large: return bar + 5
         }
     }
 
     var pillHeight: CGFloat {
-        switch self {
-        case .small: return 30
-        case .medium: return 36
-        case .large: return 42
-        }
+        pillHeight(forMenuBarHeight: 25)
     }
 }
 

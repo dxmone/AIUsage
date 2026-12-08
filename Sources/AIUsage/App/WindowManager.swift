@@ -484,13 +484,29 @@ final class WindowManager: NSObject, NSWindowDelegate {
 
     func layoutPillWindow(animated: Bool) {
         guard let pillPanel, let hosting = pillHostingView else { return }
-        hosting.invalidateIntrinsicContentSize()
-        let fitting = hosting.fittingSize
-        let width = max(64, ceil(fitting.width))
-        let height = max(16, ceil(fitting.height))
 
         let screen = targetScreen()
         let frame = screen.frame
+        // Measure exact macOS menu bar height on this display (e.g. 24-25pt on external displays, 32-37pt on notched MacBooks)
+        let measuredBarHeight = frame.maxY - screen.visibleFrame.maxY
+        let effectiveBarHeight = measuredBarHeight >= 20 ? measuredBarHeight : max(24, NSStatusBar.system.thickness)
+        if abs(appState.menuBarHeight - effectiveBarHeight) > 0.5 {
+            appState.menuBarHeight = effectiveBarHeight
+        }
+
+        hosting.invalidateIntrinsicContentSize()
+        let fitting = hosting.fittingSize
+        let width = max(64, ceil(fitting.width))
+        let height: CGFloat
+        if appState.settings.edge.isHorizontal {
+            let targetH = appState.settings.pillShowMode == .compact && !appState.isHoveringPill && !appState.isHoveringPopover && !appState.isPopoverPinned
+                ? 12
+                : appState.settings.pillSize.pillHeight(forMenuBarHeight: effectiveBarHeight)
+            height = round(targetH)
+        } else {
+            height = max(24, ceil(fitting.height))
+        }
+
         let offset = CGFloat(appState.settings.edgeOffsetFraction)
 
         var originX: CGFloat
