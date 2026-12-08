@@ -1,0 +1,56 @@
+name: Release macOS App
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version (e.g. 1.0.0)"
+        required: true
+        default: "1.0.0"
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run unit tests
+        run: swift test
+
+      - name: Build and package DMG & ZIP installers
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          if [[ -n "${{ github.event.inputs.version }}" ]]; then
+            VERSION="${{ github.event.inputs.version }}"
+          fi
+          echo "RELEASE_VERSION=$VERSION" >> "$GITHUB_ENV"
+          chmod +x scripts/build_app.sh scripts/package_release.sh install.sh
+          ./scripts/package_release.sh "$VERSION"
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: "AI Usage v${{ env.RELEASE_VERSION }}"
+          generate_release_notes: true
+          body: |
+            ## AI Usage v${{ env.RELEASE_VERSION }} for macOS
+
+            Native macOS floating notch app to monitor real-time AI usage limits and history across multiple **Claude**, **Antigravity**, **ChatGPT**, **Gemini**, and **Grok** subscriptions.
+
+            ### Install
+            - **DMG Installer**: Download `AI-Usage-v${{ env.RELEASE_VERSION }}-macOS.dmg`, open it, and drag **AI Usage.app** to **Applications**.
+            - **One-Line Terminal Installer**:
+              ```bash
+              curl -fsSL https://raw.githubusercontent.com/dxmone/AIUsage/main/install.sh | bash
+              ```
+          files: |
+            dist/AI-Usage-v${{ env.RELEASE_VERSION }}-macOS.dmg
+            dist/AI-Usage-v${{ env.RELEASE_VERSION }}-macOS.zip
